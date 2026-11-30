@@ -1,62 +1,75 @@
-// =============================================================================
-// models.js
-// Owner: Member 1 (Geometry and hierarchy)
-// -----------------------------------------------------------------------------
-// What this file does:
-//   Generates the two reusable meshes every tree is made of. renderer.js
-//   uploads each one to the GPU once. After that, every branch of every tree
-//   reuses the same cylinder, and every joint and blossom reuses the same
-//   sphere; the renderer scales them differently when it draws them.
-//
-// Every generator returns plain typed arrays:
-//   {
-//     positions: Float32Array   // x, y, z for each vertex
-//     normals:   Float32Array   // unit normal for each vertex, in the same order
-//     indices:   Uint16Array    // 3 per triangle, counter-clockwise seen from outside
-//   }
-//
-// Provides: createTaperedCylinder, createSphere (to renderer.js)
-// Uses:     nothing (it may use the vector helpers in transforms.js).
-// =============================================================================
-
-
-/**
- * A tapered cylinder standing on the XZ plane and pointing up the +Y axis:
- *   - base: a circle of radius 1 at y = 0
- *   - tip:  a circle of radius tipRadius at y = 1
- *   - open at both ends: the base hides inside the parent branch or the
- *     ground, and a sphere covers the tip
- * Because the side leans inward, its normals tilt slightly upward instead of
- * pointing straight out.
- * renderer.js calls it with tipRadius = TREE_SETTINGS.radiusRatio, so a
- * child's base is exactly as wide as its parent's tip.
- *
- * @param {number} tipRadius  tip radius relative to the base radius (0 to 1)
- * @param {number} segments   number of sides around the circle (16 is plenty)
- */
 function createTaperedCylinder(tipRadius, segments) {
-  // TODO (Member 1)
-  return createEmptyMesh();
+  const positions = [];
+  const normals = [];
+  const indices = [];
+  const slope = 1 - tipRadius;
+  const normalLength = Math.sqrt(1 + slope * slope);
+
+  for (let segment = 0; segment <= segments; segment++) {
+    const theta = 2 * Math.PI * segment / segments;
+    const sine = Math.sin(theta);
+    const cosine = Math.cos(theta);
+
+    const normalX = sine / normalLength;
+    const normalY = slope / normalLength;
+    const normalZ = cosine / normalLength;
+
+    positions.push(sine, 0, cosine);
+    normals.push(normalX, normalY, normalZ);
+
+    positions.push(tipRadius * sine, 1, tipRadius * cosine);
+    normals.push(normalX, normalY, normalZ);
+  }
+
+  for (let segment = 0; segment < segments; segment++) {
+    const bottomLeft = 2 * segment;
+    const topLeft = bottomLeft + 1;
+    const bottomRight = bottomLeft + 2;
+    const topRight = bottomLeft + 3;
+    indices.push(bottomLeft, bottomRight, topRight);
+    indices.push(bottomLeft, topRight, topLeft);
+  }
+
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    indices: new Uint16Array(indices)
+  };
 }
 
-
-/**
- * A sphere of radius 1 centered at the origin. Its normals are equal to its
- * positions. Used for the joints at branch tips and for the blossoms.
- *
- * @param {number} stacks  rings from pole to pole (about 12)
- * @param {number} slices  segments around the sphere (about 16)
- */
 function createSphere(stacks, slices) {
-  // TODO (Member 1)
-  return createEmptyMesh();
-}
+  const positions = [];
+  const normals = [];
+  const indices = [];
 
+  for (let stack = 0; stack <= stacks; stack++) {
+    const latitude = Math.PI * (stack / stacks - 0.5);
+    for (let slice = 0; slice <= slices; slice++) {
+      const theta = 2 * Math.PI * slice / slices;
 
-/**
- * A mesh with no triangles. It is the placeholder the generators return until
- * they are written, so the renderer simply draws nothing.
- */
-function createEmptyMesh() {
-  return { positions: new Float32Array(0), normals: new Float32Array(0), indices: new Uint16Array(0) };
+      const pointX = Math.cos(latitude) * Math.sin(theta);
+      const pointY = Math.sin(latitude);
+      const pointZ = Math.cos(latitude) * Math.cos(theta);
+
+      positions.push(pointX, pointY, pointZ);
+      normals.push(pointX, pointY, pointZ);
+    }
+  }
+
+  for (let stack = 0; stack < stacks; stack++) {
+    for (let slice = 0; slice < slices; slice++) {
+      const bottomLeft = stack * (slices + 1) + slice;
+      const bottomRight = bottomLeft + 1;
+      const topLeft = bottomLeft + slices + 1;
+      const topRight = topLeft + 1;
+      indices.push(bottomLeft, bottomRight, topRight);
+      indices.push(bottomLeft, topRight, topLeft);
+    }
+  }
+
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    indices: new Uint16Array(indices)
+  };
 }

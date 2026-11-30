@@ -1,154 +1,167 @@
-// =============================================================================
-// transforms.js
-// Owner: Member 1 (Geometry and hierarchy)
-// -----------------------------------------------------------------------------
-// What this file does:
-//   The shared math library: 4x4 matrices and 3D vectors. Every other file
-//   uses it, so it loads first. Start from the matrix helpers you wrote for
-//   the homework and add whatever is missing.
-//
-// Conventions the whole team relies on:
-//   - A matrix is a Float32Array(16) in column-major order, like the homework
-//     and like WebGL expects, so it can go straight into gl.uniformMatrix4fv.
-//   - A point or vector is a plain array [x, y, z].
-//   - Angles are in radians.
-//   - Functions never change their inputs. They return new arrays.
-//
-// Matrix functions that only one file needs live in that file instead:
-//   perspective() and lookAt() in camera.js, invertMatrix() in picking.js,
-//   and normalMatrix() in renderer.js.
-//
-// Provides: every function below, to every other file.
-// Uses:     nothing.
-// =============================================================================
-
-
-// ---- Matrices ----------------------------------------------------------------
-
-/** Returns the 4x4 identity matrix. */
 function identity() {
-  // TODO (Member 1)
-  return new Float32Array(16);
+  return new Float32Array([
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1
+  ]);
 }
 
-/**
- * Returns the matrix product a * b. Applied to a point, b acts first, then a.
- * Example: multiply(translate(0, 1, 0), rotateZ(angle)) rotates a point,
- * then moves it up by 1.
- */
-function multiply(a, b) {
-  // TODO (Member 1)
-  return new Float32Array(16);
+function multiply(firstMatrix, secondMatrix) {
+  const result = new Float32Array(16);
+  for (let row = 0; row < 4; row++) {
+    for (let column = 0; column < 4; column++) {
+      let sum = 0;
+      for (let index = 0; index < 4; index++) {
+        sum += firstMatrix[index * 4 + row] * secondMatrix[column * 4 + index];
+      }
+      result[column * 4 + row] = sum;
+    }
+  }
+  return result;
 }
 
-/** Returns a matrix that moves points by (x, y, z). */
 function translate(x, y, z) {
-  // TODO (Member 1)
-  return new Float32Array(16);
+  return new Float32Array([
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    x, y, z, 1
+  ]);
 }
 
-/** Returns a matrix that scales by x, y and z along the three axes. */
 function scale(x, y, z) {
-  // TODO (Member 1)
-  return new Float32Array(16);
+  return new Float32Array([
+    x, 0, 0, 0,
+    0, y, 0, 0,
+    0, 0, z, 0,
+    0, 0, 0, 1
+  ]);
 }
 
-// Rotations about the coordinate axes are right-handed: a positive angle turns
-// counter-clockwise when you look from the positive end of the axis toward
-// the origin.
-
-/** Rotation by `angle` radians about the X axis. */
 function rotateX(angle) {
-  // TODO (Member 1)
-  return new Float32Array(16);
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  return new Float32Array([
+    1, 0, 0, 0,
+    0, cosine, sine, 0,
+    0, -sine, cosine, 0,
+    0, 0, 0, 1
+  ]);
 }
 
-/** Rotation by `angle` radians about the Y axis. */
 function rotateY(angle) {
-  // TODO (Member 1)
-  return new Float32Array(16);
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  return new Float32Array([
+    cosine, 0, -sine, 0,
+    0, 1, 0, 0,
+    sine, 0, cosine, 0,
+    0, 0, 0, 1
+  ]);
 }
 
-/** Rotation by `angle` radians about the Z axis. */
 function rotateZ(angle) {
-  // TODO (Member 1)
-  return new Float32Array(16);
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  return new Float32Array([
+    cosine, sine, 0, 0,
+    -sine, cosine, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1
+  ]);
 }
 
-/**
- * Rotation by `angle` radians about any unit-length `axis` [x, y, z]
- * (Rodrigues' rotation formula). animation.js can use it for wind sway.
- */
 function rotateAxis(axis, angle) {
-  // TODO (Member 1)
-  return new Float32Array(16);
+  const axisX = axis[0];
+  const axisY = axis[1];
+  const axisZ = axis[2];
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  const remainder = 1 - cosine;
+  return new Float32Array([
+    cosine + axisX * axisX * remainder,
+    axisY * axisX * remainder + axisZ * sine,
+    axisZ * axisX * remainder - axisY * sine,
+    0,
+
+    axisX * axisY * remainder - axisZ * sine,
+    cosine + axisY * axisY * remainder,
+    axisZ * axisY * remainder + axisX * sine,
+    0,
+
+    axisX * axisZ * remainder + axisY * sine,
+    axisY * axisZ * remainder - axisX * sine,
+    cosine + axisZ * axisZ * remainder,
+    0,
+
+    0, 0, 0, 1
+  ]);
 }
 
-/**
- * Applies matrix m to the point p = [x, y, z] (treated as [x, y, z, 1]) and
- * returns the transformed [x, y, z]. tree.js uses it to find branch tips.
- */
-function transformPoint(m, p) {
-  // TODO (Member 1)
-  return [0, 0, 0];
+function transformPoint(matrix, point) {
+  const pointX = point[0];
+  const pointY = point[1];
+  const pointZ = point[2];
+  return [
+    matrix[0] * pointX + matrix[4] * pointY + matrix[8] * pointZ + matrix[12],
+    matrix[1] * pointX + matrix[5] * pointY + matrix[9] * pointZ + matrix[13],
+    matrix[2] * pointX + matrix[6] * pointY + matrix[10] * pointZ + matrix[14]
+  ];
 }
 
-
-// ---- Vectors -----------------------------------------------------------------
-
-/** Returns a + b. */
-function add(a, b) {
-  // TODO (Member 1)
-  return [0, 0, 0];
+function add(firstVector, secondVector) {
+  return [
+    firstVector[0] + secondVector[0],
+    firstVector[1] + secondVector[1],
+    firstVector[2] + secondVector[2]
+  ];
 }
 
-/** Returns a - b. */
-function subtract(a, b) {
-  // TODO (Member 1)
-  return [0, 0, 0];
+function subtract(firstVector, secondVector) {
+  return [
+    firstVector[0] - secondVector[0],
+    firstVector[1] - secondVector[1],
+    firstVector[2] - secondVector[2]
+  ];
 }
 
-/** Returns the vector v multiplied by the number s. */
-function scaleVector(v, s) {
-  // TODO (Member 1)
-  return [0, 0, 0];
+function scaleVector(vector, amount) {
+  return [
+    vector[0] * amount,
+    vector[1] * amount,
+    vector[2] * amount
+  ];
 }
 
-/** Returns the dot product of a and b. */
-function dot(a, b) {
-  // TODO (Member 1)
-  return 0;
+function dot(firstVector, secondVector) {
+  return firstVector[0] * secondVector[0] + firstVector[1] * secondVector[1] + firstVector[2] * secondVector[2];
 }
 
-/** Returns the cross product a x b. */
-function cross(a, b) {
-  // TODO (Member 1)
-  return [0, 0, 0];
+function cross(firstVector, secondVector) {
+  return [
+    firstVector[1] * secondVector[2] - firstVector[2] * secondVector[1],
+    firstVector[2] * secondVector[0] - firstVector[0] * secondVector[2],
+    firstVector[0] * secondVector[1] - firstVector[1] * secondVector[0]
+  ];
 }
 
-/** Returns the length of v. (It is not named "length", which would clash with window.length.) */
-function vectorLength(v) {
-  // TODO (Member 1)
-  return 0;
+function vectorLength(vector) {
+  return Math.sqrt(dot(vector, vector));
 }
 
-/** Returns v scaled to length 1. */
-function normalize(v) {
-  // TODO (Member 1)
-  return [0, 0, 0];
+function normalize(vector) {
+  const magnitude = vectorLength(vector);
+  if (magnitude === 0) {
+    return [0, 0, 0];
+  }
+  return scaleVector(vector, 1 / magnitude);
 }
 
-
-// ---- Numbers -----------------------------------------------------------------
-
-/** Converts degrees to radians. */
 function radians(degrees) {
-  // TODO (Member 1)
-  return 0;
+  return degrees * Math.PI / 180;
 }
 
-/** Returns x limited to the range [min, max]. */
-function clamp(x, min, max) {
-  // TODO (Member 1)
-  return x;
+function clamp(value, minimum, maximum) {
+  return Math.min(Math.max(value, minimum), maximum);
 }
