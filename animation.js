@@ -37,7 +37,7 @@ const WIND = {
 
 const PETALS = {
   spawnRate: 4,                // petals per second from each fully grown tree
-  maxCount: 180,               // petals alive at once across the whole garden
+  maxCount: 400,               // petals alive at once across the whole garden
   size: 0.045,                 // radius of a petal, in world units
   fallSpeed: 0.4,              // average downward speed, in units per second
   drift: 0.9,                  // sideways speed along the wind at full wind strength
