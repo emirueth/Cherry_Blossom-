@@ -4,8 +4,9 @@
 // -----------------------------------------------------------------------------
 // What this file does:
 //   Runs the control panel in index.html. It reads the three sliders, shows
-//   their values, applies angle and depth changes to the selected tree, keeps
-//   the status line up to date, and shows short notices.
+//   their values, applies angle and depth changes to the selected tree, runs
+//   the two remove buttons, keeps the status line up to date, and shows short
+//   notices.
 //
 // Provides:
 //   initUI            (main.js, once at startup)
@@ -15,11 +16,41 @@
 // Uses:
 //   tree.js:       setBranchAngle, setDepth
 //   transforms.js: radians
-//   input.js:      MAX_TREES (for the status line)
-//   main.js:       garden (selected, trees, time, windStrength)
+//   input.js:      MAX_TREES (for the status line), selectTree (after a removal)
+//   main.js:       garden (selected, trees, time, windStrength); the remove
+//                  buttons take trees out of garden.trees
 //   index.html:    the ids angleSlider, depthSlider, windSlider, angleValue,
-//                  depthValue, windValue, status and notice
+//                  depthValue, windValue, removeSelectedButton,
+//                  removeAllButton, status and notice
 // =============================================================================
+
+const UI_NOTICE_SECONDS = 3;
+
+// This file's own state
+const uiState = {
+  noticeTimer: null
+};
+
+function uiElement(id) {
+  return document.getElementById(id);
+}
+
+function uiUpdateReadouts() {
+  uiElement("angleValue").textContent = uiElement("angleSlider").value + "°";
+  uiElement("depthValue").textContent = uiElement("depthSlider").value;
+  uiElement("windValue").textContent = uiElement("windSlider").value + "%";
+}
+
+
+/** Writes the status line*/
+function uiUpdateStatus() {
+  const planted = garden.trees.length + " of " + MAX_TREES + " planted";
+  const selected = garden.selected ? "Tree " + garden.selected.id + " selected" : "No tree selected";
+  uiElement("status").textContent = selected + " · " + planted;
+
+  uiElement("removeSelectedButton").disabled = !garden.selected;
+  uiElement("removeAllButton").disabled = garden.trees.length === 0;
+}
 
 
 /**
@@ -31,7 +62,46 @@
  * Every change also updates the readout next to its slider.
  */
 function initUI() {
-  // TODO (Member 2)
+  const angleSlider = uiElement("angleSlider");
+  const depthSlider = uiElement("depthSlider");
+  const windSlider = uiElement("windSlider");
+
+  angleSlider.addEventListener("input", () => {
+    if (garden.selected) setBranchAngle(garden.selected, radians(Number(angleSlider.value)));
+    uiUpdateReadouts();
+  });
+
+  depthSlider.addEventListener("input", () => {
+    const depth = Number(depthSlider.value);
+    if (garden.selected && garden.selected.depth !== depth) {
+      setDepth(garden.selected, depth, garden.time);
+    }
+    uiUpdateReadouts();
+  });
+
+  windSlider.addEventListener("input", () => {
+    garden.windStrength = Number(windSlider.value) / 100;
+    uiUpdateReadouts();
+  });
+
+  uiElement("removeSelectedButton").addEventListener("click", () => {
+    const tree = garden.selected;
+    if (!tree) return;
+    garden.trees = garden.trees.filter(other => other !== tree);
+    selectTree(null);
+    showNotice("Tree " + tree.id + " removed.");
+  });
+
+  uiElement("removeAllButton").addEventListener("click", () => {
+    if (garden.trees.length === 0) return;
+    garden.trees = [];
+    selectTree(null);
+    showNotice("All trees removed. Click the ground to plant a new one.");
+  });
+
+  garden.windStrength = Number(windSlider.value) / 100;
+  uiUpdateReadouts();
+  uiUpdateStatus();
 }
 
 
@@ -42,8 +112,10 @@ function initUI() {
  * @returns {{branchAngle: number, depth: number}} branchAngle is in radians
  */
 function getUISettings() {
-  // TODO (Member 2): read angleSlider and depthSlider instead of these fixed values
-  return { branchAngle: Math.PI / 6, depth: 4 };
+  return {
+    branchAngle: radians(Number(uiElement("angleSlider").value)),
+    depth: Number(uiElement("depthSlider").value)
+  };
 }
 
 
@@ -53,11 +125,22 @@ function getUISettings() {
  * line, for example "Tree 2 selected · 2 of 3 planted". tree may be null.
  */
 function showSelectedTree(tree) {
-  // TODO (Member 2)
+  if (tree) {
+    uiElement("angleSlider").value = Math.round(tree.branchAngle * 180 / Math.PI);
+    uiElement("depthSlider").value = tree.depth;
+    uiUpdateReadouts();
+  }
+  uiUpdateStatus();
 }
-
 
 /** Shows a short message at the bottom of the screen for a few seconds, then hides it. */
 function showNotice(message) {
-  // TODO (Member 2)
+  const notice = uiElement("notice");
+  notice.textContent = message;
+  notice.classList.add("visible");
+
+  clearTimeout(uiState.noticeTimer);
+  uiState.noticeTimer = setTimeout(() => {
+    notice.classList.remove("visible");
+  }, UI_NOTICE_SECONDS * 1000);
 }

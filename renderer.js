@@ -21,6 +21,7 @@
 //   camera.js:     getViewProjection (and getCameraPosition if a shader needs it)
 //   tree.js:       TREE_SETTINGS, getBranchTip, and the branch fields world,
 //                  length, radius, growth, bloom and children
+//   main.js:       garden.petals (filled by animation.js: position, rotation, size, glow, treeId)
 // =============================================================================
 
 // Starting colors for a night garden with warm cherry blossoms. Tune them freely.
@@ -37,7 +38,7 @@ const BLOSSOM_COLORS = [                     // one per tree, indexed by tree.id
 ];
 const GROUND_RADIUS = 20;                    // radius of the ground disk
 const RENDERER_NO_EMISSION = [0, 0, 0];
-const RENDERER_RING_COLOR = [0.65, 0.42, 0.32];
+const RENDERER_RING_COLOR = [0.2, 1.0, 0.35];
 
 // This file's own state, filled in by initRenderer
 const renderer = {
@@ -260,6 +261,23 @@ function drawTree(tree) {
 }
 
 
+/**
+ * Draws the falling petals from animation.js (garden.petals). Each petal is the
+ * shared sphere, flattened into a disk, tumbled by petal.rotation, and given
+ * its tree's blossom color with an emissive glow of petal.glow.
+ */
+function drawPetals(petals) {
+  const { sphere } = renderer.meshes;
+  for (const petal of petals) {
+    if (petal.size <= 0) continue;
+    const color = BLOSSOM_COLORS[petal.treeId - 1] || BLOSSOM_COLORS[0];
+    const shape = scale(petal.size, petal.size * 0.35, petal.size);
+    const model = multiply(translate(...petal.position), multiply(petal.rotation, shape));
+    drawMesh(sphere, model, color, scaleVector(color, 1.2 * petal.glow));
+  }
+}
+
+
 /** Updates the viewport and returns the CSS bounds used for camera projection and picking. */
 function resizeCanvas() {
   const { canvas, gl } = renderer;
@@ -292,10 +310,11 @@ function drawScene(garden, camera) {
   gl.uniformMatrix4fv(uniforms.uViewProjection, false, viewProjection);
   drawMesh(meshes.ground, renderer.groundModel, GROUND_COLOR);
   for (const tree of garden.trees) drawTree(tree);
+  drawPetals(garden.petals || []);
   if (garden.selected) {
     const [x, y, z] = garden.selected.position;
     const marker = multiply(translate(x, y + 0.012, z), scale(0.45, 1, 0.45));
-    drawMesh(meshes.ring, marker, RENDERER_RING_COLOR);
+    drawMesh(meshes.ring, marker, RENDERER_RING_COLOR, RENDERER_RING_COLOR);
   }
   gl.bindVertexArray(null);
 }

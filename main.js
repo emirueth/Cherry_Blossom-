@@ -18,10 +18,11 @@
 //   renderer.js:  initRenderer, drawScene
 //   ui.js:        initUI
 //   input.js:     initInput, plantTree
-//   animation.js: updateAnimation
+//   animation.js: updateAnimation, updatePetals
 //   tree.js:      updateWorldMatrices
 //   picking.js:   updateBounds
 //   camera.js:    camera
+//   transforms.js: clamp
 // =============================================================================
 
 // Shared state of the scene
@@ -29,7 +30,8 @@ const garden = {
   trees: [],             // planted trees, at most MAX_TREES (input.js adds them)
   selected: null,        // the selected tree, or null (input.js sets it)
   time: 0,               // scene clock in seconds (advanced in frame below)
-  windStrength: 0.35     // 0 to 1, set by the wind slider (ui.js)
+  windStrength: 0.35,    // 0 to 1, set by the wind slider (ui.js)
+  petals: []             // falling glowing petals (animation.js updates them, renderer.js draws them)
 };
 
 const sceneCanvas = document.getElementById("glcanvas");
@@ -45,23 +47,30 @@ plantTree([0, 0, 0]);        // Member 3: the scene opens with one tree growing 
 
 // ---- Animation loop -----------------------------------------------------------
 
-let lastFrameTime = 0;       // timestamp of the previous frame, in milliseconds
+let lastFrameTime = null;    // timestamp of the previous frame, in milliseconds (null before the first)
+const MAX_FRAME_STEP = 0.1;  // longest step the clock takes in one frame, in seconds
 
 /**
  * Runs once per screen refresh; requestAnimationFrame passes `now` in
  * milliseconds. Advances the clock, updates every tree, then draws.
  */
 function frame(now) {
-  // TODO (Member 2): advance garden.time by the seconds since the last frame,
-  // (now - lastFrameTime) / 1000, capped at about 0.1 s so the animation
-  // doesn't jump after the browser tab was in the background. Then store
-  // `now` in lastFrameTime.
+  // Advance the scene clock by the real time since the last frame. The first
+  // frame adds nothing, and the cap keeps the animation from jumping after the
+  // browser tab was in the background.
+  let step = 0;
+  if (lastFrameTime !== null) {
+    step = clamp((now - lastFrameTime) / 1000, 0, MAX_FRAME_STEP);
+    garden.time += step;
+  }
+  lastFrameTime = now;
 
   for (const tree of garden.trees) {
     updateAnimation(tree, garden.time, garden.windStrength);  // Member 2: growth, bloom, sway
     updateWorldMatrices(tree);                                // Member 1: parent x local, no scaling
     updateBounds(tree);                                       // Member 3: box for picking
   }
+  updatePetals(garden, step);                                 // Member 2: falling petals
   drawScene(garden, camera);                                  // Member 4
 
   requestAnimationFrame(frame);
