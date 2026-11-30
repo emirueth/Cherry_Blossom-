@@ -69,6 +69,7 @@
     .buttons button:hover:not(:disabled) { background: rgba(255, 140, 191, 0.25); }
     .buttons button:focus-visible { outline: 2px solid var(--blossom); outline-offset: 2px; }
     .buttons button:disabled { opacity: 0.4; cursor: default; }
+    .buttons .wide { grid-column: 1 / -1; }
 
     .panel ul { margin: 12px 0 0; padding: 10px 0 0 18px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; line-height: 1.5; color: var(--muted); }
 
@@ -115,6 +116,8 @@
     <div class="buttons">
       <button type="button" id="removeSelectedButton">Remove selected</button>
       <button type="button" id="removeAllButton">Remove all</button>
+      <button type="button" id="topViewButton">Top view</button>
+      <button type="button" id="saveCardButton">Save card</button>
     </div>
 
     <ul>

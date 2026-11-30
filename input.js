@@ -1,26 +1,3 @@
-// =============================================================================
-// input.js
-// Owner: Member 3 (Camera and interaction)
-// -----------------------------------------------------------------------------
-// What this file does:
-//   Handles the mouse on the canvas, and owns planting and selecting trees.
-//   A press that moves less than DRAG_THRESHOLD pixels is a click: it selects
-//   the nearest tree under the cursor, or plants a new tree on open ground.
-//   A press that moves farther is a drag: it orbits the camera.
-//
-// Provides:
-//   initInput   (main.js, once at startup)
-//   plantTree   (main.js, once at startup for the tree the scene opens with)
-//   selectTree
-//   MAX_TREES, GARDEN_RADIUS, DRAG_THRESHOLD
-// Uses:
-//   picking.js: screenToRay, pickTree, intersectRayGround
-//   camera.js:  getViewProjection, orbitCamera, zoomCamera
-//   tree.js:    createTree
-//   ui.js:      getUISettings, showSelectedTree, showNotice
-//   main.js:    garden (trees, selected, time)
-// =============================================================================
-
 const MAX_TREES = 3;          // the garden holds at most three trees
 const GARDEN_RADIUS = 6;      // trees can be planted within this distance of the center
 const DRAG_THRESHOLD = 5;     // pixels a press may move and still count as a click
@@ -88,6 +65,22 @@ function initInput(canvas) {
     event.preventDefault();
     zoomCamera(event.deltaY);
   }, { passive: false });
+
+  const topViewButton = document.getElementById("topViewButton");
+  topViewButton.addEventListener("click", () => {
+    const goingToTop = toggleTopView();
+    topViewButton.textContent = goingToTop ? "Garden view" : "Top view";
+  });
+
+  const saveCardButton = document.getElementById("saveCardButton");
+  saveCardButton.addEventListener("click", () => {
+    drawScene(garden, camera);                    // draw right now: WebGL clears the picture after each frame
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");    // the canvas as a PNG image
+    link.download = "cherry-blossom-card.png";
+    link.click();                                 // starts the download
+  });
+
 }
 
 

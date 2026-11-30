@@ -98,8 +98,11 @@ function getViewProjection(aspect) {
  * Called by input.js.
  */
 function orbitCamera(dx, dy) {
+  cameraTransitionId++;   // the user took over: stop any smooth move
+  camera.azimuth -= dx * 0.005;
   camera.azimuth -= dx * 0.005;
   camera.elevation = clamp(camera.elevation + dy * 0.005, 0.05, 1.5);
+  
 }
 
 
@@ -108,5 +111,60 @@ function orbitCamera(dx, dy) {
  * Called by input.js.
  */
 function zoomCamera(amount) {
+  cameraTransitionId++;   // the user took over: stop any smooth move
   camera.distance = clamp(camera.distance * (1 + amount * 0.001), 4, 40);
+  camera.distance = clamp(camera.distance * (1 + amount * 0.001), 4, 40);
+}
+
+
+
+
+// ---- Top view -----------------------------------------------------------------
+
+const CAMERA_TOP_ELEVATION = 1.5;        // looking almost straight down (same limit as dragging)
+const CAMERA_TOP_DISTANCE = 18;          // far enough to fit the whole garden
+const CAMERA_TRANSITION_SECONDS = 1.0;   // how long the smooth move takes
+
+// Where "Garden view" returns to: the camera's starting elevation and distance
+const cameraHome = { elevation: camera.elevation, distance: camera.distance };
+
+// Counts transitions; dragging or zooming bumps it, which cancels a move in progress
+let cameraTransitionId = 0;
+
+
+/**
+ * Smoothly moves the camera to elevation and distance over
+ * CAMERA_TRANSITION_SECONDS, keeping the current azimuth.
+ */
+function cameraMoveTo(elevation, distance) {
+  const id = ++cameraTransitionId;
+  const from = { elevation: camera.elevation, distance: camera.distance };
+  const start = performance.now();
+
+  function step(now) {
+    if (id !== cameraTransitionId) return;          // cancelled by a drag, a zoom or a newer move
+    const t = clamp((now - start) / (CAMERA_TRANSITION_SECONDS * 1000), 0, 1);
+    const s = t * t * (3 - 2 * t);                  // smoothstep: ease in and out
+    camera.elevation = from.elevation + (elevation - from.elevation) * s;
+    camera.distance = from.distance + (distance - from.distance) * s;
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+
+/**
+ * Switches between the top view and the normal garden view.
+ * Called by input.js when the Top view button is clicked.
+ *
+ * @returns {boolean} true if the camera is now moving to the top view
+ */
+function toggleTopView() {
+  const goingToTop = camera.elevation < CAMERA_TOP_ELEVATION - 0.05;
+  if (goingToTop) {
+    cameraMoveTo(CAMERA_TOP_ELEVATION, CAMERA_TOP_DISTANCE);
+  } else {
+    cameraMoveTo(cameraHome.elevation, cameraHome.distance);
+  }
+  return goingToTop;
 }
