@@ -1,17 +1,23 @@
-const MAX_TREES = 3;          // the garden holds at most three trees
-const GARDEN_RADIUS = 6;      // trees can be planted within this distance of the center
-const DRAG_THRESHOLD = 5;     // pixels a press may move and still count as a click
+/**
+ * This file connects the browser's mouse and pointer events to the camera and the garden.
+ */
+
+const MAX_TREES = 3;          
+const GARDEN_RADIUS = 6;      
+const DRAG_THRESHOLD = 5;     
 const INPUT_GARDEN_FULL_NOTICE = "The garden is full (3 trees). Click a tree to select it.";
 
-// This file's own state
+
 const inputState = {
-  canvas: null,               // the canvas, saved by initInput
-  press: null                 // the press in progress: where it started, its last position,
-                              // and whether it has become a drag
+  canvas: null,               
+  press: null                 
+                              
 };
 
 
-/** Returns the pointer position relative to the canvas in CSS pixels. */
+/** 
+ * Returns the pointer position relative to the canvas
+ */
 function inputGetCanvasPoint(canvas, event) {
   const rect = canvas.getBoundingClientRect();
   return [event.clientX - rect.left, event.clientY - rect.top];
@@ -19,12 +25,7 @@ function inputGetCanvasPoint(canvas, event) {
 
 
 /**
- * Attaches the mouse listeners to the canvas. Called once by main.js.
- *   pointerdown: remember where the press started
- *   pointermove: once the press has moved more than DRAG_THRESHOLD pixels it
- *                is a drag; while dragging, call orbitCamera(dx, dy)
- *   pointerup:   if the press never became a drag, call handleClick(x, y)
- *   wheel:       optional, call zoomCamera
+ * Attaches the mouse listeners to the canvas. 
  */
 function initInput(canvas) {
   inputState.canvas = canvas;
@@ -85,12 +86,7 @@ function initInput(canvas) {
 
 
 /**
- * Handles a click at canvas pixel (x, y):
- *   1. ray = screenToRay(...), using getViewProjection(canvas width / height)
- *   2. if pickTree(ray, garden.trees) finds a tree, selectTree(that tree) and stop
- *   3. if MAX_TREES trees are already planted, showNotice(...) and stop
- *   4. point = intersectRayGround(ray); if it lies within GARDEN_RADIUS of the
- *      center, plantTree(point), otherwise showNotice(...)
+ * Handles a click at canvas pixel (x, y)
  */
 function handleClick(x, y) {
   const { width, height } = inputState.canvas.getBoundingClientRect();
@@ -118,10 +114,7 @@ function handleClick(x, y) {
 
 
 /**
- * Plants a new tree at position [x, 0, z] with the current slider values
- * (getUISettings()) and the current scene time (garden.time). Gives it the
- * next free id (1, 2 or 3), adds it to garden.trees and selects it.
- * main.js calls this once at startup for the tree the scene opens with.
+ * Plants a new tree at position [x, 0, z] 
  */
 function plantTree(position) {
   if (garden.trees.length >= MAX_TREES) {
@@ -142,8 +135,7 @@ function plantTree(position) {
 
 
 /**
- * Makes `tree` the selected tree (null for none), and calls
- * showSelectedTree(tree) so the panel shows its settings.
+ * Makes `tree` the selected tree (null for none)
  */
 function selectTree(tree) {
   garden.selected = tree;
