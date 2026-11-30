@@ -21,6 +21,8 @@
 //   animation.js: updateAnimation, updatePetals
 //   tree.js:      updateWorldMatrices
 //   picking.js:   updateBounds
+//   flowers.js:   updateFlowers, updateGrass
+//   bench.js:     the bench is drawn by renderer.js; nothing to update per frame
 //   camera.js:    camera
 //   transforms.js: clamp
 // =============================================================================
@@ -42,7 +44,7 @@ const sceneCanvas = document.getElementById("glcanvas");
 initRenderer(sceneCanvas);   // Member 4: WebGL context, shaders, meshes
 initUI();                    // Member 2: slider listeners
 initInput(sceneCanvas);      // Member 3: mouse listeners
-plantTree([0, 0, 0]);        // Member 3: the scene opens with one tree growing in the center
+plantTree([-1.3, 0, -2.25]);  // Member 3: the scene opens with one tree growing behind the bench (the bench takes the center)
 
 
 // ---- Animation loop -----------------------------------------------------------
@@ -68,6 +70,8 @@ function frame(now) {
   for (const tree of garden.trees) {
     updateAnimation(tree, garden.time, garden.windStrength);  // Member 2: growth, bloom, sway
     updateWorldMatrices(tree);                                // Member 1: parent x local, no scaling
+    updateFlowers(tree, garden.time, garden.windStrength);    // flowers.js: the five flowers around the tree
+    updateGrass(tree, garden.time, garden.windStrength);      // flowers.js: neon grass around the tree
     updateBounds(tree);                                       // Member 3: box for picking
   }
   updatePetals(garden, step);                                 // Member 2: falling petals

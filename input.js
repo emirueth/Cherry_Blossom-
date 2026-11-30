@@ -99,13 +99,20 @@ function handleClick(x, y) {
     return;
   }
 
+  if (intersectRayBox(ray, getBenchBounds()) !== null) {
+    showNotice("That's the bench. Click open ground to plant a tree.");
+    return;
+  }
+
   if (garden.trees.length >= MAX_TREES) {
     showNotice(INPUT_GARDEN_FULL_NOTICE);
     return;
   }
 
   const point = intersectRayGround(ray);
-  if (point && Math.hypot(point[0], point[2]) <= GARDEN_RADIUS) {
+  if (point && isOnBench(point)) {
+    showNotice("Too close to the bench. Plant the tree a little farther away.");
+  } else if (point && Math.hypot(point[0], point[2]) <= GARDEN_RADIUS) {
     plantTree(point);
   } else {
     showNotice("Click on the ground inside the garden to plant a tree.");

@@ -47,7 +47,7 @@ const BLOSSOM_COLORS = [                     // one per tree, cycling; kept at h
 ];
 const GROUND_RADIUS = 20;                    // radius of the ground disk
 const RENDERER_NO_EMISSION = [0, 0, 0];
-const RENDERER_RING_COLOR = [0.2, 1.0, 0.35];
+const RENDERER_RING_COLOR = [1.0, 0.9, 0.97];   // white, so it stands out on the neon grass
 
 // This file's own state, filled in by initRenderer
 const renderer = {
@@ -92,6 +92,9 @@ function initRenderer(canvas) {
   renderer.meshes.sphere = createMesh(createSphere(12, 16));
   renderer.meshes.ground = createMesh(createGroundMesh());
   renderer.meshes.ring = createMesh(createRendererDisk(0.88));
+  renderer.meshes.box = createMesh(createBenchBoxMesh());     // bench.js
+  renderer.meshes.grassTuft = createMesh(createGrassTuftMesh());  // flowers.js
+  renderer.meshes.dome = createMesh(createFlowerDomeMesh(6, 16)); // flowers.js: the flower centers
   renderer.groundModel = scale(GROUND_RADIUS, 1, GROUND_RADIUS);
 
   gl.enable(gl.DEPTH_TEST);
@@ -253,6 +256,8 @@ function drawMesh(mesh, model, color, emissive = RENDERER_NO_EMISSION) {
 function drawTree(tree) {
   const { cylinder, sphere } = renderer.meshes;
   const blossomColor = BLOSSOM_COLORS[(tree.id - 1) % BLOSSOM_COLORS.length];
+  // Grass tufts around the tree (flowers.js)
+  for (const part of tree.grassTufts || []) drawMesh(renderer.meshes.grassTuft, part.model, part.color, part.emissive);
   for (const branch of tree.branches) {
     if (branch.growth <= 0) continue;
     const branchScale = scale(branch.radius, branch.length * branch.growth, branch.radius);
@@ -267,6 +272,8 @@ function drawTree(tree) {
       drawMesh(sphere, model, blossomColor, scaleVector(blossomColor, branch.bloom));
     }
   }
+  // The small flowers around the tree (flowers.js): every part is a scaled sphere
+  for (const part of tree.flowerParts || []) drawMesh(renderer.meshes[part.mesh], part.model, part.color, part.emissive);
 }
 
 
@@ -318,6 +325,18 @@ function drawScene(garden, camera) {
   const viewProjection = getViewProjection(width / height);
   gl.uniformMatrix4fv(uniforms.uViewProjection, false, viewProjection);
   drawMesh(meshes.ground, renderer.groundModel, GROUND_COLOR);
+  // Neon glow under the grass (flowers.js): stacked disks added on top of the
+  // ground, so each pool is brightest in the middle and fades at the edge.
+  // They don't write depth, so trees and petals still draw over them.
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.depthMask(false);
+  for (const tree of garden.trees) {
+    for (const part of tree.grassGlow || []) drawMesh(meshes.ground, part.model, RENDERER_NO_EMISSION, part.emissive);
+  }
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  for (const part of getBenchParts()) drawMesh(meshes.box, part.model, part.color);
   for (const tree of garden.trees) drawTree(tree);
   drawPetals(garden.petals || []);
   if (garden.selected) {
