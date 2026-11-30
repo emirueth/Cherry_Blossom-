@@ -3,7 +3,7 @@
  */
 
 const MAX_TREES = 3;          
-const GARDEN_RADIUS = 6;      
+const GARDEN_RADIUS = 17;      
 const DRAG_THRESHOLD = 5;     
 const INPUT_GARDEN_FULL_NOTICE = "The garden is full (3 trees). Click a tree to select it.";
 

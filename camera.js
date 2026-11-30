@@ -92,12 +92,12 @@ function orbitCamera(dx, dy) {
  */
 function zoomCamera(amount) {
   cameraTransitionId++;   // the user took over: stop any smooth move
-  camera.distance = clamp(camera.distance * (1 + amount * 0.001), 4, 40);
+  camera.distance = clamp(camera.distance * (1 + amount * 0.001), 4, 55);
 }
 
 
 const CAMERA_TOP_ELEVATION = 1.5;        
-const CAMERA_TOP_DISTANCE = 18;          
+const CAMERA_TOP_DISTANCE = 55;          
 const CAMERA_TRANSITION_SECONDS = 1.0; 
 const cameraHome = { elevation: camera.elevation, distance: camera.distance };
 
