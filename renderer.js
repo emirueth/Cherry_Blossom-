@@ -31,10 +31,19 @@ const LIGHT_DIRECTION = [0.7, 0.55, 0.45];   // toward the moon; normalize it be
 const LIGHT_COLOR = [0.85, 0.9, 1.0];
 const BARK_COLOR = [0.36, 0.26, 0.24];
 const GROUND_COLOR = [0.07, 0.1, 0.1];
-const BLOSSOM_COLORS = [                     // one per tree, indexed by tree.id - 1
-  [1.0, 0.55, 0.75],                         // pale pink
-  [1.0, 0.4, 0.55],                          // rose
-  [1.0, 0.7, 0.6]                            // peach
+const BLOSSOM_COLORS = [                     // one per tree, cycling; kept at half brightness so the glow doesn't wash them out to white
+  [0.45, 0.22, 0.32],                      
+  [0.45, 0.14, 0.22],                        
+  [0.45, 0.28, 0.20],                      
+  [0.42, 0.40, 0.42],                        
+  [0.42, 0.10, 0.40],                        
+  [0.34, 0.26, 0.45],                        
+  [0.45, 0.20, 0.14],                        
+  [0.26, 0.14, 0.45],                        
+  [0.45, 0.36, 0.12],                        
+  [0.45, 0.08, 0.10],                        
+  [0.18, 0.32, 0.45],                       
+  [0.20, 0.42, 0.32]                        
 ];
 const GROUND_RADIUS = 20;                    // radius of the ground disk
 const RENDERER_NO_EMISSION = [0, 0, 0];
@@ -270,7 +279,7 @@ function drawPetals(petals) {
   const { sphere } = renderer.meshes;
   for (const petal of petals) {
     if (petal.size <= 0) continue;
-    const color = BLOSSOM_COLORS[petal.treeId - 1] || BLOSSOM_COLORS[0];
+    const color = BLOSSOM_COLORS[(petal.treeId - 1) % BLOSSOM_COLORS.length];
     const shape = scale(petal.size, petal.size * 0.35, petal.size);
     const model = multiply(translate(...petal.position), multiply(petal.rotation, shape));
     drawMesh(sphere, model, color, scaleVector(color, 1.2 * petal.glow));
