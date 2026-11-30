@@ -2,10 +2,10 @@
  * This file connects the browser's mouse and pointer events to the camera and the garden.
  */
 
-const MAX_TREES = 3;          
+const MAX_TREES = 10;          
 const GARDEN_RADIUS = 17;      
 const DRAG_THRESHOLD = 5;     
-const INPUT_GARDEN_FULL_NOTICE = "The garden is full (3 trees). Click a tree to select it.";
+const INPUT_GARDEN_FULL_NOTICE = "The garden is full (10 trees). Click a tree to select it.";
 
 
 const inputState = {

@@ -243,7 +243,7 @@ function drawMesh(mesh, model, color, emissive = RENDERER_NO_EMISSION) {
  */
 function drawTree(tree) {
   const { cylinder, sphere } = renderer.meshes;
-  const blossomColor = BLOSSOM_COLORS[(tree.id - 1) % BLOSSOM_COLORS.length]
+  const blossomColor = BLOSSOM_COLORS[(tree.id - 1) % BLOSSOM_COLORS.length];
   for (const branch of tree.branches) {
     if (branch.growth <= 0) continue;
     const branchScale = scale(branch.radius, branch.length * branch.growth, branch.radius);
